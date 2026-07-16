@@ -16,7 +16,7 @@ def _patch_pipeline(monkeypatch):
     )
 
     # Retriever
-    from langchain.schema import Document
+    from langchain_core.documents import Document
     fake_docs = [
         Document(
             page_content="Dengue is spread by Aedes aegypti mosquito.",

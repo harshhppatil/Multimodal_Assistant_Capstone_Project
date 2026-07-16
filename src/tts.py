@@ -51,7 +51,7 @@ def speak(text: str, lang: str = "en", slow: bool = False) -> str:
         )
         tmp.close()
         tts.save(tmp.name)
-        print(f"[tts] Audio saved → {tmp.name}  ({len(text)} chars)")
+        print(f"[tts] Audio saved -> {tmp.name}  ({len(text)} chars)")
         return tmp.name
     except Exception as exc:
         raise RuntimeError(f"gTTS failed: {exc}") from exc

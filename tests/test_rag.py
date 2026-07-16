@@ -12,7 +12,7 @@ def test_format_context_empty():
 
 def test_format_context_labels_domains(monkeypatch):
     """format_context should include domain and source labels."""
-    from langchain.schema import Document
+    from langchain_core.documents import Document
     from src.rag.retriever import format_context
 
     docs = [
@@ -34,7 +34,7 @@ def test_format_context_labels_domains(monkeypatch):
 
 def test_retrieve_domain_filter(monkeypatch):
     """retrieve() with domain_filter should call similarity_search and filter."""
-    from langchain.schema import Document
+    from langchain_core.documents import Document
     from src.rag import retriever as ret_mod
 
     # Mock FAISS store

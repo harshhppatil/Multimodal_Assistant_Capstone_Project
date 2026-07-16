@@ -9,9 +9,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
-from langchain_community.vectorstores import FAISS
+import warnings
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore", DeprecationWarning)
+    from langchain_community.vectorstores import FAISS
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
-from langchain.schema import Document
+from langchain_core.documents import Document
 
 from src.config import (
     GOOGLE_API_KEY,
@@ -77,7 +80,7 @@ def retrieve(query: str, k: int = 5, domain_filter: str | None = None) -> list[D
         # FAISS doesn't support metadata filtering natively; retrieve more then filter
         candidates = store.similarity_search(query, k=k * 4)
         docs = [d for d in candidates if d.metadata.get("domain") == domain_filter][:k]
-        if not docs:  # fallback: no match after filtering → return global top-k
+        if not docs:  # fallback: no match after filtering -> return global top-k
             docs = store.similarity_search(query, k=k)
     else:
         docs = store.similarity_search(query, k=k)

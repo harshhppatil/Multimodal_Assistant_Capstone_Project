@@ -13,9 +13,12 @@ from pathlib import Path
 # Make sure the project root is on sys.path when run as __main__
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
-from langchain_community.document_loaders import DirectoryLoader, TextLoader
-from langchain.text_splitter import RecursiveCharacterTextSplitter
-from langchain_community.vectorstores import FAISS
+import warnings
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore", DeprecationWarning)
+    from langchain_community.document_loaders import DirectoryLoader, TextLoader
+    from langchain_community.vectorstores import FAISS
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 
 from src.config import (
@@ -68,7 +71,7 @@ def chunk_documents(docs):
 
 
 def build_vector_store(chunks):
-    print(f"[ingest] Embedding {len(chunks)} chunks with {EMBEDDING_MODEL} …")
+    print(f"[ingest] Embedding {len(chunks)} chunks with {EMBEDDING_MODEL} ...")
     embeddings = GoogleGenerativeAIEmbeddings(
         model=EMBEDDING_MODEL,
         google_api_key=GOOGLE_API_KEY,
@@ -76,7 +79,7 @@ def build_vector_store(chunks):
     store = FAISS.from_documents(chunks, embeddings)
     VECTOR_STORE_PATH.mkdir(parents=True, exist_ok=True)
     store.save_local(str(VECTOR_STORE_PATH))
-    print(f"[ingest] Vector store saved → {VECTOR_STORE_PATH}")
+    print(f"[ingest] Vector store saved -> {VECTOR_STORE_PATH}")
     return store
 
 

@@ -7,21 +7,21 @@ from PIL import Image
 
 def test_caption_image_returns_string(monkeypatch):
     """caption_image() should return a non-empty string."""
-    # Mock Gemini response
+    # Mock the google.genai client used inside captioning.py
     class _FakeResponse:
         text = "A lush green rice paddy field in India."
 
-    class _FakeModel:
-        def generate_content(self, parts, generation_config=None):
+    class _FakeModels:
+        def generate_content(self, model, contents, config=None):
             return _FakeResponse()
 
-    import google.generativeai as genai
-    monkeypatch.setattr(genai, "GenerativeModel", lambda **kw: _FakeModel())
-    monkeypatch.setattr("src.vision.captioning.genai.GenerativeModel",
-                        lambda **kw: _FakeModel())
+    class _FakeClient:
+        models = _FakeModels()
+
+    import src.vision.captioning as cap_mod
+    monkeypatch.setattr(cap_mod, "_client", _FakeClient())
 
     from src.vision.captioning import caption_image
-    # Create a tiny in-memory PIL image
     img = Image.new("RGB", (64, 64), color=(100, 150, 200))
     result = caption_image(img)
     assert isinstance(result, str)

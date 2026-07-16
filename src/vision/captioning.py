@@ -1,10 +1,8 @@
 """
 src/vision/captioning.py — image captioning via Gemini multimodal vision.
 
-Sends the image directly to gemini-2.5-flash (or the configured LLM_MODEL)
-and asks it to describe the image in a paragraph.
-
-Decision: D-01 in DECISIONS.md — using Gemini vision instead of Llama Vision.
+Uses the current google-genai SDK (google.genai).
+Decision: D-01 in DECISIONS.md — Gemini vision instead of Llama Vision.
 
 Usage::
 
@@ -16,13 +14,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import google.generativeai as genai
+import google.genai as genai
+from google.genai import types
 from PIL import Image
 
 from src.config import GOOGLE_API_KEY, LLM_MODEL, gemini_retry
 
-# Initialise Gemini once
-genai.configure(api_key=GOOGLE_API_KEY)
+_client = genai.Client(api_key=GOOGLE_API_KEY)
 
 _CAPTION_PROMPT = (
     "You are a visual analysis assistant. "
@@ -48,7 +46,7 @@ def caption_image(image_input, prompt: str | None = None) -> str:
 
     Parameters
     ----------
-    image_input : str | Path | PIL.Image.Image — the image to caption.
+    image_input : str | Path | PIL.Image.Image
     prompt      : Optional custom instruction. Defaults to _CAPTION_PROMPT.
 
     Returns
@@ -56,14 +54,18 @@ def caption_image(image_input, prompt: str | None = None) -> str:
     Caption text string.
     """
     img = _load_image(image_input)
-    model = genai.GenerativeModel(model_name=LLM_MODEL)
-    response = model.generate_content(
-        [prompt or _CAPTION_PROMPT, img],
-        generation_config=genai.GenerationConfig(
-            temperature=0.2,       # low temperature → factual captions
+    response = _client.models.generate_content(
+        model=LLM_MODEL,
+        contents=[prompt or _CAPTION_PROMPT, img],
+        config=types.GenerateContentConfig(
+            temperature=0.2,
             max_output_tokens=512,
         ),
     )
     caption = response.text.strip()
-    print(f"[captioning] Caption ({len(caption)} chars): {caption[:100]}…" if len(caption) > 100 else f"[captioning] {caption}")
+    print(
+        f"[captioning] Caption ({len(caption)} chars): {caption[:100]}..."
+        if len(caption) > 100
+        else f"[captioning] {caption}"
+    )
     return caption

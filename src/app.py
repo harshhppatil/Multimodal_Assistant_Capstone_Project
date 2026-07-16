@@ -76,7 +76,7 @@ def generate_img(prompt: str):
     from src.vision.image_generation import generate_image
     try:
         img = generate_image(prompt.strip())
-        return img, "✓ Image generated."
+        return img, "[OK] Image generated."
     except Exception as exc:
         return None, f"Error: {exc}"
 
@@ -234,7 +234,7 @@ def main():
     cleanup_old_audio()
     demo.queue()          # enable queuing for concurrent requests
     demo.launch(
-        server_name="0.0.0.0",
+        server_name="127.0.0.1",
         server_port=7860,
         share=False,
         show_error=True,

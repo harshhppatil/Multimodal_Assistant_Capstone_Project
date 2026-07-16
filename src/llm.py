@@ -1,9 +1,7 @@
 """
 src/llm.py — grounded answer generation via Gemini.
 
-Takes a user query + retrieved KB context chunks and returns a grounded answer.
-Explicitly instructs the model to flag when the knowledge base doesn't cover
-the question, rather than fabricating an answer.
+Uses the current google-genai SDK (google.genai).
 
 Usage::
 
@@ -12,13 +10,13 @@ Usage::
 """
 from __future__ import annotations
 
-import google.generativeai as genai
+import google.genai as genai
+from google.genai import types
 
 from src.config import GOOGLE_API_KEY, LLM_MODEL, gemini_retry
 
-genai.configure(api_key=GOOGLE_API_KEY)
+_client = genai.Client(api_key=GOOGLE_API_KEY)
 
-# ── Prompt template ───────────────────────────────────────────────────────────
 _SYSTEM_PROMPT = """\
 You are a helpful, accurate, and honest AI assistant for a multimodal knowledge base.
 Your knowledge base covers seven domains: College (Greenfield University), Tourism (India),
@@ -66,20 +64,21 @@ def generate_answer(query: str, context: str) -> str:
     if not context.strip():
         context = "(No relevant context was retrieved from the knowledge base.)"
 
-    model = genai.GenerativeModel(
-        model_name=LLM_MODEL,
-        system_instruction=_SYSTEM_PROMPT,
-    )
-
     prompt = _USER_TEMPLATE.format(context=context, query=query)
 
-    response = model.generate_content(
-        prompt,
-        generation_config=genai.GenerationConfig(
+    response = _client.models.generate_content(
+        model=LLM_MODEL,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            system_instruction=_SYSTEM_PROMPT,
             temperature=0.3,
             max_output_tokens=1024,
         ),
     )
     answer = response.text.strip()
-    print(f"[llm] Answer ({len(answer)} chars): {answer[:120]}…" if len(answer) > 120 else f"[llm] {answer}")
+    print(
+        f"[llm] Answer ({len(answer)} chars): {answer[:120]}..."
+        if len(answer) > 120
+        else f"[llm] {answer}"
+    )
     return answer

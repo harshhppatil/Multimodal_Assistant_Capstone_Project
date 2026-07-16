@@ -100,7 +100,7 @@ def transcribe_gradio(audio) -> str:
 
         sample_rate, data = audio
         if data.dtype != np.int16:
-            # Normalise float32 → int16
+            # Normalise float32 -> int16
             data = (data * 32767).astype(np.int16)
 
         with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:

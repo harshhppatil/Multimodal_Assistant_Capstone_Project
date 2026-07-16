@@ -17,7 +17,7 @@ load_dotenv(dotenv_path=Path(__file__).resolve().parent.parent / ".env")
 # ── API / model settings ──────────────────────────────────────────────────────
 GOOGLE_API_KEY: str = os.environ.get("GOOGLE_API_KEY", "")
 LLM_MODEL: str = os.environ.get("LLM_MODEL", "gemini-2.5-flash")
-EMBEDDING_MODEL: str = os.environ.get("EMBEDDING_MODEL", "models/text-embedding-004")
+EMBEDDING_MODEL: str = os.environ.get("EMBEDDING_MODEL", "models/gemini-embedding-001")
 IMAGE_BACKEND: str = os.environ.get("IMAGE_BACKEND", "imagen")   # "imagen" | "stable_diffusion"
 STT_BACKEND: str = os.environ.get("STT_BACKEND", "whisper")       # "whisper" | "faster_whisper"
 WHISPER_MODEL_SIZE: str = os.environ.get("WHISPER_MODEL_SIZE", "base")
@@ -64,7 +64,7 @@ def gemini_retry(func):
                     if attempt < GEMINI_MAX_RETRIES:
                         print(
                             f"[gemini_retry] attempt {attempt} failed ({type(exc).__name__}). "
-                            f"Retrying in {wait:.0f}s …"
+                            f"Retrying in {wait:.0f}s ..."
                         )
                         time.sleep(wait)
                         wait *= 2          # exponential back-off

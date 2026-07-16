@@ -1,14 +1,13 @@
 """
 src/vision/image_generation.py — text-to-image generation.
 
-Primary backend  : Google Imagen (imagen-3.0-generate-002) via google-generativeai
-Fallback backend : Stable Diffusion v1-5 via diffusers (local CPU/GPU)
+Primary  : Google Imagen via google.genai SDK
+Fallback : Stable Diffusion v1-5 via diffusers (local CPU/GPU)
 
 Decision: D-02 in DECISIONS.md.
 
-Backend selection:
-  IMAGE_BACKEND=imagen              (default; requires Google account with Imagen access)
-  IMAGE_BACKEND=stable_diffusion    (local; no API key needed; slower on CPU)
+IMAGE_BACKEND=imagen              (default)
+IMAGE_BACKEND=stable_diffusion    (local fallback)
 
 Usage::
 
@@ -23,32 +22,28 @@ from PIL import Image
 
 from src.config import GOOGLE_API_KEY, IMAGE_BACKEND, gemini_retry
 
-
-# ── Imagen backend ────────────────────────────────────────────────────────────
-
 IMAGEN_MODEL = "imagen-3.0-generate-002"
 
 
 @gemini_retry
 def _generate_imagen(prompt: str) -> Image.Image:
-    import google.generativeai as genai
+    import google.genai as genai
+    from google.genai import types
 
-    genai.configure(api_key=GOOGLE_API_KEY)
-    imagen = genai.ImageGenerationModel(IMAGEN_MODEL)
-    result = imagen.generate_images(
+    client = genai.Client(api_key=GOOGLE_API_KEY)
+    response = client.models.generate_images(
+        model=IMAGEN_MODEL,
         prompt=prompt,
-        number_of_images=1,
-        aspect_ratio="1:1",
-        safety_filter_level="block_some",
-        person_generation="allow_adult",
+        config=types.GenerateImagesConfig(
+            number_of_images=1,
+            aspect_ratio="1:1",
+            safety_filter_level="BLOCK_SOME",
+            person_generation="ALLOW_ADULT",
+        ),
     )
-    # result.images[0]._pil_image or result.images[0].image.data (bytes)
-    img_obj = result.images[0]
-    # Newer SDK versions: img_obj._pil_image
-    if hasattr(img_obj, "_pil_image") and img_obj._pil_image is not None:
-        return img_obj._pil_image
-    # Fallback: raw bytes
-    raw = img_obj.image.data if hasattr(img_obj, "image") else bytes(img_obj)
+    img_obj = response.generated_images[0]
+    # SDK returns an Image object with .image.image_bytes (bytes)
+    raw: bytes = img_obj.image.image_bytes
     return Image.open(io.BytesIO(raw)).convert("RGB")
 
 
@@ -71,7 +66,7 @@ def _get_sd_pipe():
         _sd_pipe = StableDiffusionPipeline.from_pretrained(
             model_id, torch_dtype=dtype
         ).to(device)
-        _sd_pipe.safety_checker = None   # disable for demo; re-enable in production
+        _sd_pipe.safety_checker = None
         print(f"[image_gen] Stable Diffusion loaded on {device}.")
     except ImportError as exc:
         raise ImportError(
@@ -83,13 +78,8 @@ def _get_sd_pipe():
 
 def _generate_sd(prompt: str) -> Image.Image:
     pipe = _get_sd_pipe()
-    result = pipe(
-        prompt,
-        num_inference_steps=30,
-        guidance_scale=7.5,
-        height=512,
-        width=512,
-    )
+    result = pipe(prompt, num_inference_steps=30, guidance_scale=7.5,
+                  height=512, width=512)
     return result.images[0]
 
 
@@ -97,14 +87,8 @@ def _generate_sd(prompt: str) -> Image.Image:
 
 def generate_image(prompt: str) -> Image.Image:
     """
-    Generate an image from a text prompt.
-
-    Returns a PIL.Image.Image object.  The caller can display it directly in
-    Gradio or save it with img.save(...).
-
-    Automatically falls back to Stable Diffusion if:
-      - IMAGE_BACKEND is "stable_diffusion", OR
-      - Imagen raises a PermissionDenied / billing error.
+    Generate an image from a text prompt. Returns PIL.Image.Image.
+    Falls back to Stable Diffusion if Imagen is unavailable/billing-gated.
     """
     if not prompt or not prompt.strip():
         raise ValueError("Prompt cannot be empty.")
@@ -113,7 +97,6 @@ def generate_image(prompt: str) -> Image.Image:
         print("[image_gen] Using Stable Diffusion backend.")
         return _generate_sd(prompt.strip())
 
-    # Try Imagen first
     try:
         print(f"[image_gen] Imagen request: '{prompt[:80]}'")
         img = _generate_imagen(prompt.strip())
@@ -128,4 +111,4 @@ def generate_image(prompt: str) -> Image.Image:
                 "Falling back to Stable Diffusion."
             )
             return _generate_sd(prompt.strip())
-        raise  # non-billing error — propagate
+        raise

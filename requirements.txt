@@ -1,0 +1,29 @@
+
+# ── Core UI ──────────────────────────────────────────────────────────────────
+gradio>=4.44.0
+
+# ── Env / config ─────────────────────────────────────────────────────────────
+python-dotenv>=1.0.0
+
+# ── STT ──────────────────────────────────────────────────────────────────────
+faster-whisper>=1.0.0     # 2-4x faster on CPU, no PyTorch needed, same accuracy
+# openai-whisper>=20231117  # alternative: set STT_BACKEND=whisper in .env
+
+# ── TTS ──────────────────────────────────────────────────────────────────────
+gTTS>=2.5.1
+
+# ── LLM / Embeddings / RAG ───────────────────────────────────────────────────
+langchain>=0.2.0
+langchain-community>=0.2.0
+langchain-google-genai>=1.0.7
+faiss-cpu>=1.8.0
+google-generativeai>=0.7.0
+
+# ── Vision (image processing helpers) ────────────────────────────────────────
+Pillow>=10.3.0
+
+# ── Retry / networking ────────────────────────────────────────────────────────
+tenacity>=8.3.0
+
+# ── Misc utilities ────────────────────────────────────────────────────────────
+numpy>=1.26.0
